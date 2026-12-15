@@ -1,26 +1,4 @@
-"""Dependency-free SMILES -> molecular graph featurizer.
-
-RDKit is the usual tool for this, but on the development machine its native DLLs are
-blocked by Windows Application Control, so this module parses SMILES directly. It is
-deliberately self-contained (standard library + NumPy) so that a trained model can be
-used anywhere with exactly the same features.
-
-What it does
-------------
-* Parses OpenSMILES: organic-subset and bracket atoms, isotopes, charges, explicit H,
-  chirality marks (ignored), branches, ring closures (incl. %nn), bond symbols, '.'.
-* Keeps the largest fragment (salt / counter-ion stripping).
-* Folds explicit hydrogen atoms ([H], [2H]) into their neighbour's H count.
-* Kekulizes aromatic (lower-case) input, then re-perceives aromaticity on the Kekule
-  graph with a Hueckel 4n+2 rule over the smallest rings through each ring bond,
-  iterating so fused systems (naphthalene, indole, purines) are recognised. Aromatic
-  and Kekule spellings of a molecule therefore give the same graph.
-* Emits atom features (40-d), bond features (7-d) and a 16-d molecule descriptor
-  vector (size, H-bonding, ionisable-group counts that interact with mobile-phase pH).
-
-The aromaticity model follows RDKit's default closely for drug-like / metabolite
-chemistry (carbonyl carbons in rings contribute 0 pi electrons, pyrrole-type N/O/S
-contribute 2), but it is not a byte-for-byte reimplementation.
+"""the structure check Data_Processing depends on.
 """
 from __future__ import annotations
 
