@@ -1,48 +1,3 @@
-"""RetentionDataModel: turns the MCMRT and RepoRT retention-time datasets into one
-consistent, model-ready structure for downstream models. It makes no predictions.
-
-Self-contained: this file needs only numpy, pandas and openpyxl, so it can be imported as a
-module or pasted straight into a notebook cell. (smiles_graph.py is used for the optional SMILES
-check if it can be found; otherwise that check is skipped and logged.)
-
-What it does
-------------
-1. Loads the raw sources
-   * MCMRT (ScienceDB 10.57760/sciencedb.15823): 30 workbooks "Dataset NN.xlsx", each with an
-     "RT" sheet (compounds, SMILES, k, RT) and an "LC setups" sheet (column, eluents, gradient).
-   * RepoRT (github.com/michaelwitting/RepoRT): per dataset NNNN the files
-     NNNN_rtdata_canonical_success.tsv, NNNN_metadata.tsv, NNNN_gradient.tsv, NNNN_info.tsv,
-     plus resources/hsm_database and resources/tanaka_database for column chemistry.
-2. Harmonises every chromatographic method into one schema (column, eluents, additives in mM,
-   pH, temperature, flow, gradient program, dead time t0).
-3. Computes the retention factor k = (RT - t0) / t0 for every measurement (t0 from the source,
-   or from column geometry when missing).
-4. Attaches column descriptors (HSM: H, S*, A, B, C(2.8), C(7.0), k_EB; Tanaka: kPB, aCH2, aT/O,
-   aC/P, aB/P 2.7 / 7.6; USP class) and gradient summaries (start/end % organic, gradient
-   time, slope, steepness relative to t0).
-5. Cleans: method type filter, implausible RT, conflicting duplicates, METLIN SMRT
-   non-retained cluster, optional SMILES/formula validation.
-6. Assigns reproducible splits (by molecule constitution; optional held-out methods).
-7. Serves the data to other models: flat tables, per-column fine-tuning sets, CSV export, and an
-   optional PyTorch Dataset with a pluggable SMILES featuriser.
-
-Usage
------
-    dm = RetentionDataModel(mcmrt_dir="data/mcmrt_raw", report_dir="data/report")
-    dm.build()                                   # load -> harmonise -> clean -> split
-    print(dm.summary())
-
-    pre = dm.pretraining_set()                   # MCMRT records (SMILES, RT, t0, k, conditions)
-    ft = dm.finetuning_set()                     # all RepoRT records
-    beh = dm.finetuning_set(column="Waters ACQUITY UPLC BEH C18")
-    per_col = dm.by_column(min_records=500)      # {column name: DataFrame}
-    X, mask = dm.condition_matrix(beh)           # numeric column + mobile-phase features
-    dm.save("data/organized")                    # records / methods / columns / compounds CSVs
-    ds = dm.torch_dataset(beh, featurizer=my_smiles_to_tensor, target="k")   # optional
-
-Relative data paths are looked up in the current folder, the folder of this file, and an
-"hplc_retention" subfolder of either, so running from the project's parent folder works too.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -63,7 +18,6 @@ except NameError:          # pasted into a notebook cell
 
 
 def _find_path(p) -> Path:
-    """Resolve a relative data path against the usual places; first existing one wins."""
     p = Path(p)
     if p.is_absolute():
         return p
